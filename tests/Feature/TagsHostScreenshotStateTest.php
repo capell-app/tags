@@ -48,6 +48,32 @@ final class TagsHostScreenshotStateTest extends BlogTestCase
         }
     }
 
+    public function test_tagged_pages_fixture_stays_closed_in_a_selected_application_that_is_not_disposable(): void
+    {
+        // The route's own environment precheck is gone: AssertScreenshotFixtureEnvironmentAction alone must refuse it.
+        $this->actingAsAdmin();
+        require __DIR__ . '/../../workbench/routes/screenshot-fixtures.php';
+        $application = sys_get_temp_dir() . '/capell-not-disposable-' . bin2hex(random_bytes(6));
+        mkdir($application, 0700);
+        $basePath = base_path();
+        $previous = ['CAPELL_SCREENSHOT_FIXTURE' => getenv('CAPELL_SCREENSHOT_FIXTURE'), 'CAPELL_SCREENSHOT_APP_PATH' => getenv('CAPELL_SCREENSHOT_APP_PATH')];
+        putenv('CAPELL_SCREENSHOT_FIXTURE=record-state');
+        putenv('CAPELL_SCREENSHOT_APP_PATH=' . $application);
+        app()->setBasePath((string) realpath($application));
+
+        try {
+            expect(app()->environment())->toBe('testing');
+            $this->get('/screenshot-fixtures/tags/tagged-pages')->assertInternalServerError();
+            expect(Tag::query()->whereJsonContainsLocale('name', 'en', 'Screenshot pages')->exists())->toBeFalse();
+        } finally {
+            app()->setBasePath($basePath);
+            rmdir($application);
+            foreach ($previous as $key => $value) {
+                putenv($value === false ? $key : $key . '=' . $value);
+            }
+        }
+    }
+
     public function test_capture_opens_a_tag_edit_page_with_tagged_pages(): void
     {
         $this->actingAsAdmin();
