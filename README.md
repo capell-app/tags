@@ -10,7 +10,7 @@ In the Pages list, select any number of pages and choose Manage tags to add or r
 
 - **Price and availability:** Check current availability and price on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/tags).
 - **Licence:** Check the licence terms on the [Capell Marketplace listing](https://capell.app/marketplace/extensions/tags).
-- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.78`, `capell-app/core ^1.0.66`, `filament/spatie-laravel-tags-plugin ^5.7.6`.
+- **Requires:** `PHP ^8.4`, `capell-app/admin ^1.0.78`, `capell-app/core ^1.0.66`, `filament/spatie-laravel-tags-plugin ^5.12.1`.
 - **Install:** `composer require capell-app/tags`.
 
 ## Quick Start

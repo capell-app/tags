@@ -20,7 +20,7 @@
         "php": "^8.4",
         "capell-app/admin": "^1.0.78",
         "capell-app/core": "^1.0.66",
-        "filament/spatie-laravel-tags-plugin": "^5.7.6"
+        "filament/spatie-laravel-tags-plugin": "^5.12.1"
     },
     "suggest": {
         "capell-app/publishing-studio": "Enables Publishing Studio to coordinate tag changes with workspace publishing workflows."
