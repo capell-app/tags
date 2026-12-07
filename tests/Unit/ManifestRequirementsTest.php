@@ -64,7 +64,7 @@ it('declares the shipped tags package manifest surfaces', function (): void {
             'type' => 'admin-resource',
             'class' => TagResourceContribution::class,
             'resourceClass' => TagResource::class,
-            'label' => 'Tags taxonomy admin resource.',
+            'label' => 'Tags',
         ])
         ->and(collect($contributions))->toContain([
             'type' => 'model',

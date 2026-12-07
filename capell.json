@@ -32,7 +32,7 @@
             "type": "admin-resource",
             "class": "Capell\\Tags\\Manifest\\TagResourceContribution",
             "resourceClass": "Capell\\Tags\\Filament\\Resources\\Tags\\TagResource",
-            "label": "Tags taxonomy admin resource."
+            "label": "Tags"
         },
         {
             "type": "model",
@@ -66,6 +66,9 @@
             "class": "Capell\\Tags\\Health\\TagsHealthCheck"
         }
     ],
+    "uninstall": {
+        "dataBehaviour": "keeps"
+    },
     "database": {
         "migrations": true,
         "settings": false,

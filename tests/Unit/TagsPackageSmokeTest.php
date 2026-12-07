@@ -109,6 +109,15 @@ it('creates factory tags with supported enum-backed types', function (): void {
         ->each->toBeIn($allowedTypes);
 });
 
+it('gives every factory tag of one type a distinct slug', function (): void {
+    // Seed 539 makes the third two-word name repeat the first, which Tag refuses as a duplicate slug.
+    fake()->seed(539);
+
+    $tags = Tag::factory()->count(3)->create(['type' => TagTypeEnum::cases()[0]->value]);
+
+    expect($tags->map(fn (Tag $tag): mixed => $tag->getTranslation('slug', 'en'))->unique())->toHaveCount(3);
+});
+
 it('declares taxonomy capabilities in the package manifest', function (): void {
     /** @var array{actions: array<string, string>, capabilities: list<string>, performance: array{cacheTags: list<string>}} $manifest */
     $manifest = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/capell.json'), true, 512, JSON_THROW_ON_ERROR);

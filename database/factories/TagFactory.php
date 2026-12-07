@@ -23,7 +23,9 @@ class TagFactory extends Factory
      */
     public function definition(): array
     {
-        $words = fake()->words(2, true);
+        // Two random words repeat often enough that a batch of tags sharing a type and site collides on its slug,
+        // which Tag refuses, so names (and their slugs) stay unique within a test.
+        $words = fake()->unique()->words(2, true);
         $name = is_string($words) ? $words : implode(' ', $words);
 
         return [
@@ -43,7 +45,7 @@ class TagFactory extends Factory
     public function translate(Language $language): self
     {
         return $this->state(function (array $attributes) use ($language): array {
-            $words = fake()->words(2, true);
+            $words = fake()->unique()->words(2, true);
             $name = is_string($words) ? $words : implode(' ', $words);
 
             $nameTranslations = $attributes['name'] ?? [];
