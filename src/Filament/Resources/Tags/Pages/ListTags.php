@@ -6,6 +6,8 @@ namespace Capell\Tags\Filament\Resources\Tags\Pages;
 
 use Capell\Admin\Filament\Actions\CreateAction;
 use Capell\Admin\Filament\Concerns\HasSiteTableFilterTabs;
+use Capell\Admin\Filament\ListKit\Contracts\DeclaresListKit;
+use Capell\Admin\Filament\ListKit\ListKit;
 use Capell\Admin\Support\AdminSurfaceLookup;
 use Capell\Tags\Enums\ResourceEnum;
 use Filament\Resources\Pages\ListRecords;
@@ -38,6 +40,12 @@ class ListTags extends ListRecords
     }
 
     #[Override]
+    public function getHeaderWidgetsColumns(): int|array
+    {
+        return 1;
+    }
+
+    #[Override]
     protected function getHeaderActions(): array
     {
         return [
@@ -45,5 +53,14 @@ class ListTags extends ListRecords
                 ->redirectAfterCreate(),
             LocaleSwitcher::make(),
         ];
+    }
+
+    #[Override]
+    protected function getHeaderWidgets(): array
+    {
+        /** @var class-string<DeclaresListKit&\Filament\Resources\Resource> $resource */
+        $resource = static::getResource();
+
+        return ListKit::headerWidgets($resource);
     }
 }

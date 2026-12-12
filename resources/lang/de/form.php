@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 return [
-    'details' => 'Tag-Details',
     'featured' => 'Hervorgehoben',
+    'more' => 'Mehr',
     'slug' => 'Slug',
     'slug_unique' => 'Für den ausgewählten Typ und die ausgewählte Website existiert bereits ein Tag mit diesem Slug.',
     'tags' => 'Tags',

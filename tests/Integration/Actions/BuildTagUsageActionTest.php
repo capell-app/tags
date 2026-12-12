@@ -94,7 +94,7 @@ it('filters record labels and sites using the supplied actor', function (): void
     Gate::before(fn ($user, string $ability): ?bool => $user === $actor && $ability === 'view' ? true : null);
     $groups = (new BuildTagUsageAction)->handle([$tag], $actor);
     expect(array_sum(array_column($groups, 'count')))->toBe(1)
-        ->and(json_encode($groups))->toContain('Scoped record 0')->not->toContain('Scoped record 1', (string) $sites[1]->name);
+        ->and(json_encode($groups))->toContain('Scoped record 0')->not->toContain('Scoped record 1')->not->toContain((string) $sites[1]->name);
 });
 
 it('exports only the usage rows the actor can see and defuses spreadsheet formulas', function (): void {
@@ -115,5 +115,5 @@ it('exports only the usage rows the actor can see and defuses spreadsheet formul
     expect($csv)->toContain(__('capell-tags::generic.usage_export_record'))
         ->toContain("'=HYPERLINK")
         ->not->toContain(',=HYPERLINK')
-        ->not->toContain('Other site secret', (string) $sites[1]->name);
+        ->not->toContain('Other site secret')->not->toContain((string) $sites[1]->name);
 });

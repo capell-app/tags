@@ -14,6 +14,7 @@ use Capell\Admin\Filament\Components\Tables\Columns\SiteColumn;
 use Capell\Admin\Filament\Components\Tables\Columns\StatusIconColumn;
 use Capell\Admin\Filament\Components\Tables\Filters\StatusFilter;
 use Capell\Admin\Filament\Contracts\TableConfigurator;
+use Capell\Admin\Filament\ListKit\ListKit;
 use Capell\Admin\Support\SiteScope;
 use Capell\Core\Models\Language;
 use Capell\Tags\Actions\BuildTagUsageAction;
@@ -21,6 +22,7 @@ use Capell\Tags\Actions\BuildTagUsageCsvAction;
 use Capell\Tags\Actions\MergeTagsAction;
 use Capell\Tags\Actions\PreviewTagMergeAction;
 use Capell\Tags\Data\TagMergePreviewData;
+use Capell\Tags\Enums\TagTypeEnum;
 use Capell\Tags\Filament\Resources\Tags\Pages\ListTags;
 use Capell\Tags\Models\Tag;
 use Filament\Actions\Action;
@@ -36,6 +38,8 @@ use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -56,20 +60,29 @@ class TagsTable implements TableConfigurator
     #[Override]
     public static function configure(Table $table): Table
     {
-        return $table
+        return ListKit::collapsibleFilters($table)
             ->modifyQueryUsing(
                 fn (Builder $query): Builder => $query->with(['site'])
                     ->select('*')
                     ->withTranslatedLocales('name'),
             )
-            ->emptyStateHeading(__('capell-tags::table.tags_empty'))
-            ->emptyStateDescription(__('capell-tags::table.tags_empty_description'))
+            ->emptyStateHeading(fn (HasTable $livewire): string => $livewire->hasTableSearch() || $livewire->getTable()->isFiltered() ? __('capell-tags::table.tags_empty') : __('capell-tags::table.tags_none'))
+            ->emptyStateDescription(fn (HasTable $livewire): string => $livewire->hasTableSearch() || $livewire->getTable()->isFiltered() ? __('capell-tags::table.tags_empty_description') : __('capell-tags::table.tags_none_description'))
             ->defaultSort('name')
             ->columns(static::getTableColumns())
             ->filters([
                 SelectFilter::make('site_id')
                     ->label(__('capell-admin::form.site'))
                     ->relationship(name: 'site', titleAttribute: 'name'),
+                SelectFilter::make('type')
+                    ->label(__('capell-admin::form.type'))
+                    ->options(collect(TagTypeEnum::cases())
+                        ->mapWithKeys(static fn (TagTypeEnum $type): array => [$type->value => $type->getLabel()])
+                        ->all()),
+                Filter::make('unused')
+                    ->label(__('capell-tags::table.unused'))
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => self::whereUnused($query)),
                 TernaryFilter::make('featured')
                     ->label(__('capell-tags::table.featured'))
                     ->trueLabel(__('capell-admin::generic.yes'))
@@ -97,6 +110,19 @@ class TagsTable implements TableConfigurator
                     ->modalHeading(__('capell-tags::tag.delete_bulk_modal.heading'))
                     ->modalDescription(__('capell-tags::tag.delete_bulk_modal.description')),
             ]);
+    }
+
+    /**
+     * Tags attached to nothing. Used by both the Unused stat tile and the Unused filter.
+     *
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    public static function whereUnused(Builder $query): Builder
+    {
+        return $query->whereDoesntHave('taggables');
     }
 
     /**

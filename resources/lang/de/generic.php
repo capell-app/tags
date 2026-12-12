@@ -31,5 +31,5 @@ return [
     'merge_tags_target' => 'Ziel-Tag',
     'tag_pages_info' => 'Seiten, die mit diesem Tag versehen sind.',
     'tags' => 'Tags',
-    'tags_info' => 'Tags fügt Capell-Inhalten eine gemeinsame Taxonomie-Unterstützung hinzu.',
+    'tags_info' => 'Schlagwörter, die zusammengehörige Inhalte gruppieren.',
 ];

@@ -357,3 +357,11 @@ it('invalidates a mounted review when its source changes before apply', function
     $component->callMountedAction()->assertHasErrors();
     expect(Tag::query()->whereKey($tags->modelKeys())->count())->toBe(2);
 });
+
+test('names the empty tags list, and says nothing matches only when a search is set', function (): void {
+    livewire(ListTags::class)
+        ->assertSee('No tags yet')
+        ->assertDontSee('Nothing matches your search or filters')
+        ->searchTable('no-such-tag')
+        ->assertSee('Nothing matches your search or filters');
+});

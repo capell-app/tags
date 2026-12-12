@@ -104,14 +104,10 @@ class TagForm implements FormConfigurator
     {
         $isEdit = $configurator->getOperation() === 'edit';
 
-        $secondaryRow = [
-            Checkbox::make('featured')
-                ->label(__('capell-tags::form.featured'))
-                ->helperText(__('capell-admin::generic.featured_hint')),
-        ];
+        $moreFields = [SiteSelect::make('site_id')];
 
         if (! $isEdit) {
-            $secondaryRow[] = StatusToggle::make('status');
+            $moreFields[] = StatusToggle::make('status');
         }
 
         return [
@@ -124,25 +120,27 @@ class TagForm implements FormConfigurator
                     return SlugGenerator::slugifyState("\$state ?? ''", 'slug');
                 }),
 
-            Section::make(__('capell-tags::form.details'))
+            TextInput::make('slug')
+                ->id('tag-slug')
+                ->label(__('capell-tags::form.slug'))
+                ->alphaDash()
+                ->required()
+                ->maxLength(128),
+
+            self::typeSelect(),
+
+            Checkbox::make('featured')
+                ->label(__('capell-tags::form.featured'))
+                ->helperText(__('capell-admin::generic.featured_hint')),
+
+            // Site and Active are rarely changed, so they wait behind More. The section draws
+            // no card of its own because it already sits inside the form's card.
+            Section::make(__('capell-tags::form.more'))
+                ->collapsed()
+                ->contained(false)
                 ->columnSpanFull()
                 ->columns()
-                ->schema([
-                    TextInput::make('slug')
-                        ->id('tag-slug')
-                        ->label(__('capell-tags::form.slug'))
-                        ->alphaDash()
-                        ->required()
-                        ->maxLength(128),
-
-                    self::typeSelect(),
-
-                    SiteSelect::make('site_id'),
-
-                    Grid::make()
-                        ->columnSpanFull()
-                        ->schema($secondaryRow),
-                ]),
+                ->schema($moreFields),
         ];
     }
 

@@ -32,5 +32,5 @@ return [
     'merge_tags_target' => 'Target tag',
     'tag_pages_info' => 'Pages that are tagged with this tag.',
     'tags' => 'Tags',
-    'tags_info' => 'Tags adds shared taxonomy support for Capell content.',
+    'tags_info' => 'Labels that group related content.',
 ];

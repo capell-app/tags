@@ -73,11 +73,11 @@ it('allows duplicate slugs across different sites', function (): void {
         ->assertHasNoFormErrors();
 });
 
-it('leads with name before labelled details and recovers from a scoped slug collision', function (): void {
+it('leads with name and slug, keeps More last, and recovers from a scoped slug collision', function (): void {
     $site = Site::factory()->create();
     Tag::factory()->create(['name' => ['en' => 'Existing topic'], 'site_id' => $site->id, 'type' => TagTypeEnum::Page->value, 'slug' => ['en' => 'existing-topic']]);
     $component = livewire(CreateTag::class)
-        ->assertSeeInOrder([__('capell-admin::form.name'), __('capell-tags::form.details'), __('capell-tags::form.slug')])
+        ->assertSeeInOrder([__('capell-admin::form.name'), __('capell-tags::form.slug'), __('capell-tags::form.more')])
         ->set('data.translations', [])
         ->fillForm(['name' => 'New topic', 'slug' => 'existing-topic', 'type' => TagTypeEnum::Page->value, 'site_id' => $site->id])
         ->call('create')

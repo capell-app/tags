@@ -9,6 +9,9 @@ use Capell\Admin\Enums\NavigationGroupEnum;
 use Capell\Admin\Filament\Concerns\HasConfiguredForm;
 use Capell\Admin\Filament\Concerns\HasConfiguredTable;
 use Capell\Admin\Filament\Concerns\HasNavigationBadge;
+use Capell\Admin\Filament\ListKit\Contracts\DeclaresListKit;
+use Capell\Admin\Filament\ListKit\ListKitChart;
+use Capell\Admin\Filament\ListKit\ListKitTile;
 use Capell\Admin\Support\SiteScope;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Language;
@@ -31,7 +34,7 @@ use LaraZeus\SpatieTranslatable\Resources\Concerns\Translatable;
 use Override;
 use RuntimeException;
 
-class TagResource extends Resource
+class TagResource extends Resource implements DeclaresListKit
 {
     use HasConfiguredForm;
     use HasConfiguredTable;
@@ -69,6 +72,35 @@ class TagResource extends Resource
     public static function getModel(): string
     {
         return Tag::class;
+    }
+
+    /** @return Builder<Model> */
+    #[Override]
+    public static function listKitQuery(): Builder
+    {
+        return static::getEloquentQuery()->setEagerLoads([]);
+    }
+
+    #[Override]
+    public static function listKitTiles(): array
+    {
+        return [
+            ListKitTile::make('total')
+                ->label(__('capell-tags::table.all_tags'))
+                ->icon('heroicon-o-tag'),
+            ListKitTile::make('unused')
+                ->label(__('capell-tags::table.unused_tags'))
+                ->icon('heroicon-o-archive-box-x-mark')
+                ->color('warning')
+                ->query(fn (Builder $query): Builder => TagsTable::whereUnused($query))
+                ->filters(['unused' => ['isActive' => true]]),
+        ];
+    }
+
+    #[Override]
+    public static function listKitChart(): ?ListKitChart
+    {
+        return null;
     }
 
     #[Override]
