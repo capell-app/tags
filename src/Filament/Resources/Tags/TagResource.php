@@ -13,6 +13,7 @@ use Capell\Admin\Filament\ListKit\Contracts\DeclaresListKit;
 use Capell\Admin\Filament\ListKit\ListKitChart;
 use Capell\Admin\Filament\ListKit\ListKitTile;
 use Capell\Admin\Support\SiteScope;
+use Capell\Core\Contracts\Permissions\UserAccess;
 use Capell\Core\Facades\CapellCore;
 use Capell\Core\Models\Language;
 use Capell\Tags\Filament\Resources\Tags\Pages\CreateTag;
@@ -109,6 +110,12 @@ class TagResource extends Resource implements DeclaresListKit
         return NavigationGroupEnum::Website;
     }
 
+    /** @return array{section: string, about: string} how Capell's Settings screen lists this screen */
+    public static function settingsScreen(): array
+    {
+        return ['section' => 'content', 'about' => (string) __('capell-tags::navigation.settings_screen_about')];
+    }
+
     #[Override]
     public static function getNavigationLabel(): string
     {
@@ -118,7 +125,7 @@ class TagResource extends Resource implements DeclaresListKit
     #[Override]
     public static function getNavigationParentItem(): ?string
     {
-        if (CapellCore::getPackage('capell-app/blog')->isInstalled()) {
+        if (CapellCore::hasPackage('capell-app/blog') && CapellCore::getPackage('capell-app/blog')->isInstalled()) {
             return __('capell-blog::generic.articles');
         }
 
@@ -200,7 +207,7 @@ class TagResource extends Resource implements DeclaresListKit
             return $query;
         }
 
-        $assignedSiteIds = $actor->getAssignedSiteIds();
+        $assignedSiteIds = resolve(UserAccess::class)->assignedSiteIds($actor);
 
         return $query->where(function (Builder $query) use ($assignedSiteIds): void {
             $query->whereNull('site_id');

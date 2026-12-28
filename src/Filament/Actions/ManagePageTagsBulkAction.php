@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\Tags\Filament\Actions;
 
 use Capell\Admin\Support\SiteScope;
+use Capell\Core\Contracts\Permissions\UserAccess;
 use Capell\Core\Models\Page;
 use Capell\Tags\Actions\ManagePageTagsAction;
 use Capell\Tags\Enums\TagTypeEnum;
@@ -20,7 +21,6 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
@@ -103,15 +103,7 @@ final class ManagePageTagsBulkAction extends BulkAction
                     return;
                 }
 
-                if (! method_exists($actor, 'getAssignedSiteIds')) {
-                    return;
-                }
-
-                $assignedSiteIds = call_user_func([$actor, 'getAssignedSiteIds']);
-
-                if (! $assignedSiteIds instanceof SupportCollection) {
-                    return;
-                }
+                $assignedSiteIds = resolve(UserAccess::class)->assignedSiteIds($actor);
 
                 if ($assignedSiteIds->isNotEmpty()) {
                     $query->orWhereIn('site_id', $assignedSiteIds);

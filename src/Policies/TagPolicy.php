@@ -6,6 +6,7 @@ namespace Capell\Tags\Policies;
 
 use Capell\Admin\Policies\Concerns\ResolvesShieldPermission;
 use Capell\Admin\Support\SiteScope;
+use Capell\Core\Contracts\Permissions\UserAccess;
 use Capell\Tags\Models\Tag;
 use Illuminate\Foundation\Auth\User;
 use Throwable;
@@ -76,7 +77,7 @@ final class TagPolicy
         }
 
         try {
-            return $user->checkPermissionTo(self::permission($ability, self::SUBJECT));
+            return resolve(UserAccess::class)->hasPermission($user, self::permission($ability, self::SUBJECT));
         } catch (Throwable) {
             return false;
         }
@@ -88,7 +89,7 @@ final class TagPolicy
             return true;
         }
 
-        return $user->getAssignedSiteIds()->contains($tag->site_id);
+        return resolve(UserAccess::class)->assignedSiteIds($user)->contains($tag->site_id);
     }
 
     private function canMutateTagSite(User $user, Tag $tag): bool
@@ -98,6 +99,6 @@ final class TagPolicy
         }
 
         return $tag->site_id !== null
-            && $user->getAssignedSiteIds()->contains($tag->site_id);
+            && resolve(UserAccess::class)->assignedSiteIds($user)->contains($tag->site_id);
     }
 }

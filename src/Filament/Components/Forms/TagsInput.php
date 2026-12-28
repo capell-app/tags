@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\Tags\Filament\Components\Forms;
 
 use Capell\Admin\Support\SiteScope;
+use Capell\Core\Contracts\Permissions\UserAccess;
 use Capell\Core\Models\Language;
 use Capell\Tags\Models\Tag;
 use Filament\Forms\Components\SpatieTagsInput;
@@ -107,7 +108,7 @@ abstract class TagsInput extends SpatieTagsInput
             return is_numeric($selectedSiteId) ? collect([(int) $selectedSiteId]) : collect();
         }
 
-        $assignedSiteIds = $actor->getAssignedSiteIds()
+        $assignedSiteIds = resolve(UserAccess::class)->assignedSiteIds($actor)
             ->map(fn (int $siteId): int => $siteId)
             ->values();
 

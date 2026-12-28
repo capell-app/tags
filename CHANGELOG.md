@@ -4,6 +4,9 @@ All notable changes to `capell-app/tags` will be documented in this file.
 
 ## Unreleased
 
+- Adding Tags to a site without Blog no longer makes every admin screen end in a server error. Tags is on the Settings screen there, as it is with Blog.
+- With the Core release that shortens the admin menu, Tags is listed on the Settings screen.
+- Adding Tags, or a package that needs it such as Blog, to a site that is already installed now gives the tag tables all their columns. Some were missing, and the home page could answer 500. To repair a site this has already happened to, run `php artisan capell:tags-install` on every copy of it, production included: deploying the code or running `php artisan migrate` does not repair it.
 - Renamed the "Total Taggables" column to "Used by" and replaced the Tags page subheading with a plain description.
 - Added an Export usage row action that downloads a tag's actor-scoped usage as a CSV, escaping spreadsheet formulas and counting records the actor cannot view without naming them.
 - Added an idempotent standalone status migration that preserves host-owned tag status columns.

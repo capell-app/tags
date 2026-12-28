@@ -46,6 +46,17 @@ test('can list tags', function (): void {
         ->assertCanSeeTableRecords($tags);
 });
 
+test('shows the languages of each tag with every column on', function (): void {
+    Language::query()->firstOrFail()->update(['code' => 'en', 'name' => 'English', 'flag' => 'flag-4x3-gb']);
+    $tag = Tag::factory()->createOne(['name' => ['en' => 'Sailing']]);
+
+    livewire(ListTags::class)
+        ->toggleAllTableColumns()
+        ->assertSuccessful()
+        ->assertCanSeeTableRecords([$tag])
+        ->assertSeeHtml('x-tooltip.raw="English"');
+});
+
 test('renders site tabs with counts and filters tags for a global admin', function (): void {
     $firstSite = Site::factory()->create(['name' => 'First tag site']);
     $secondSite = Site::factory()->create(['name' => 'Second tag site']);

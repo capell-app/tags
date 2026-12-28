@@ -16,6 +16,7 @@ use Capell\Admin\Filament\Components\Tables\Filters\StatusFilter;
 use Capell\Admin\Filament\Contracts\TableConfigurator;
 use Capell\Admin\Filament\ListKit\ListKit;
 use Capell\Admin\Support\SiteScope;
+use Capell\Core\Contracts\Permissions\UserAccess;
 use Capell\Core\Models\Language;
 use Capell\Tags\Actions\BuildTagUsageAction;
 use Capell\Tags\Actions\BuildTagUsageCsvAction;
@@ -380,7 +381,7 @@ class TagsTable implements TableConfigurator
             return $query;
         }
 
-        $assignedSiteIds = $actor->getAssignedSiteIds();
+        $assignedSiteIds = resolve(UserAccess::class)->assignedSiteIds($actor);
 
         return $query->where(function (Builder $query) use ($assignedSiteIds): void {
             $query->whereNull('site_id');

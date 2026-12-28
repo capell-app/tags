@@ -23,6 +23,10 @@ it('can list pages for a tag', function (): void {
     $registrar->teams = true;
 
     $site = Site::factory()->create();
+    $tag = Tag::factory()
+        ->site($site)
+        ->has(Page::factory()->site($site)->withTranslations()->count(5), 'pages')
+        ->create();
     $user = User::factory()->create();
     $role = Role::findOrCreate('tags-site-viewer', 'web');
     $permissions = Utils::getConfig()->permissions;
@@ -37,11 +41,6 @@ it('can list pages for a tag', function (): void {
 
     $registrar->setPermissionsTeamId($site->id);
     $this->actingAs($user);
-
-    $tag = Tag::factory()
-        ->site($site)
-        ->has(Page::factory()->site($site)->withTranslations()->count(5), 'pages')
-        ->create();
 
     $page = $tag->pages->first();
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Capell\Tags\Actions;
 
 use Capell\Admin\Support\SiteScope;
+use Capell\Core\Contracts\Permissions\UserAccess;
 use Capell\Core\Models\Site;
 use Capell\Tags\Data\TagUsageGroupData;
 use Capell\Tags\Models\Tag;
@@ -30,7 +31,7 @@ final class BuildTagUsageAction
 
         $global = SiteScope::isGlobalActor($actor);
         $sites = Site::query()->get()->keyBy('id');
-        $assignedSites = $global ? [] : $actor->getAssignedSiteIds()->all();
+        $assignedSites = $global ? [] : resolve(UserAccess::class)->assignedSiteIds($actor)->all();
         $groups = [];
         $pivots = Taggable::query()->whereIn('tag_id', array_map(fn (Tag $tag): int => $tag->id, $tags))->get();
         foreach ($pivots->groupBy('taggable_type') as $type => $rows) {
