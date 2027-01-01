@@ -16,8 +16,11 @@ use Capell\Admin\Filament\Components\Tables\Filters\StatusFilter;
 use Capell\Admin\Filament\Contracts\TableConfigurator;
 use Capell\Admin\Filament\ListKit\ListKit;
 use Capell\Admin\Support\SiteScope;
+use Capell\Core\Actions\IncrementNameAction;
 use Capell\Core\Contracts\Permissions\UserAccess;
+use Capell\Core\Data\Database\SqlFragment;
 use Capell\Core\Models\Language;
+use Capell\Core\Support\Permissions\SiteAccess;
 use Capell\Tags\Actions\BuildTagUsageAction;
 use Capell\Tags\Actions\BuildTagUsageCsvAction;
 use Capell\Tags\Actions\MergeTagsAction;
@@ -95,7 +98,9 @@ class TagsTable implements TableConfigurator
                 EditAction::make(),
                 ActionGroup::make([
                     self::exportUsageAction(),
-                    ReplicateAction::make(),
+                    ReplicateAction::make()
+                        // The shared action compares the whole name column, which is JSON here and PostgreSQL refuses.
+                        ->mutateRecordDataUsing(fn (Tag $record, array $data): array => [...$data, 'name' => self::copyName($record)]),
                     DeleteAction::make()
                         ->modalHeading(__('capell-tags::tag.delete_modal.heading'))
                         ->modalDescription(__('capell-tags::tag.delete_modal.description')),
@@ -135,12 +140,13 @@ class TagsTable implements TableConfigurator
             IdentifierColumn::make('id'),
             NameColumn::make('name')
                 ->state(fn (Tag $record, mixed $livewire): string => self::translatedAttributeForActiveLocale($record, 'name', $livewire))
+                ->sortable(query: self::applyActiveLocaleNameSort(...))
                 ->searchable(query: self::applyActiveLocaleNameSearch(...)),
             TextColumn::make('slug')
                 ->label(__('capell-tags::table.slug'))
                 ->state(fn (Tag $record, mixed $livewire): string => self::translatedAttributeForActiveLocale($record, 'slug', $livewire))
                 ->searchable(query: self::applyActiveLocaleSlugSearch(...))
-                ->sortable()
+                ->sortable(query: self::applyActiveLocaleSlugSort(...))
                 ->color(FilamentColorEnum::LightGray->value)
                 ->toggleable(),
             TextColumn::make('translated_locales')
@@ -164,6 +170,8 @@ class TagsTable implements TableConfigurator
                 ->toggleable(),
             ToggleColumn::make('featured')
                 ->label(__('capell-tags::table.featured'))
+                // A switch in a list asks no policy by itself, and the list also shows tags this person may only read.
+                ->disabled(static fn (Tag $record): bool => Gate::denies('update', $record))
                 ->alignCenter()
                 ->toggleable(),
             StatusIconColumn::make('status'),
@@ -200,11 +208,55 @@ class TagsTable implements TableConfigurator
             return $query;
         }
 
-        return $query->whereJsonContainsLocale(
-            $column,
-            self::activeLocale($livewire),
+        // Laravel's case-insensitive search: PostgreSQL's own LIKE tells capitals apart.
+        return $query->whereLike(
+            $query->qualifyColumn($column) . '->' . self::activeLocale($livewire),
             sprintf('%%%s%%', $search),
-            'like',
+        );
+    }
+
+    /**
+     * @param  Builder<Tag>  $query
+     * @return Builder<Tag>
+     */
+    protected static function applyActiveLocaleNameSort(Builder $query, string $direction, mixed $livewire): Builder
+    {
+        return self::applyActiveLocaleSort($query, 'name', $direction, $livewire);
+    }
+
+    /**
+     * @param  Builder<Tag>  $query
+     * @return Builder<Tag>
+     */
+    protected static function applyActiveLocaleSlugSort(Builder $query, string $direction, mixed $livewire): Builder
+    {
+        return self::applyActiveLocaleSort($query, 'slug', $direction, $livewire);
+    }
+
+    /**
+     * Sorts by the words the list shows. The column is JSON, which PostgreSQL cannot order by, so this orders by
+     * the text in this language, or else in the language the list falls back to.
+     *
+     * @param  Builder<Tag>  $query
+     * @return Builder<Tag>
+     */
+    protected static function applyActiveLocaleSort(Builder $query, string $column, string $direction, mixed $livewire): Builder
+    {
+        $grammar = $query->getQuery()->getGrammar();
+        $locales = array_unique([
+            self::activeLocale($livewire),
+            app()->getLocale(),
+            config()->string('app.fallback_locale'),
+            ...Language::getLanguageLocales(),
+        ]);
+        $texts = array_map(
+            fn (string $locale): string => sprintf("NULLIF(%s, '')", $grammar->wrap($query->qualifyColumn($column) . '->' . $locale)),
+            array_filter($locales),
+        );
+
+        return $query->orderBy(
+            SqlFragment::raw(sprintf("LOWER(COALESCE(%s, ''))", implode(', ', $texts)))->expression(),
+            $direction === 'desc' ? 'desc' : 'asc',
         );
     }
 
@@ -230,6 +282,19 @@ class TagsTable implements TableConfigurator
         }
 
         return Language::query()->default()->value('code') ?? app()->getLocale();
+    }
+
+    /** The next numbered name that no tag has in this language. */
+    private static function copyName(Tag $record): string
+    {
+        $increment = new IncrementNameAction;
+        $name = $increment->handle(self::tagName($record));
+
+        while (SiteAccess::current()->query(Tag::class)->where('name->' . app()->getLocale(), $name)->exists()) {
+            $name = $increment->handle($name);
+        }
+
+        return $name;
     }
 
     private static function exportUsageAction(): Action
@@ -417,7 +482,8 @@ class TagsTable implements TableConfigurator
 
     private static function tagName(Tag $tag): string
     {
-        $name = $tag->getTranslation('name', app()->getLocale(), false);
+        // Reads the name in this person's language, or else in a language the tag has one in.
+        $name = $tag->getAttribute('name');
 
         return is_string($name) ? $name : '';
     }

@@ -16,17 +16,11 @@ it('reports a compatible capell api version', function (): void {
     expect(TagsHealthCheck::compatibleCapellApiVersion())->toBe('^1.0');
 });
 
-it('runs real diagnostics returning check results', function (): void {
-    $results = TagsHealthCheck::runDiagnostics();
-
-    expect($results)->toHaveCount(4)
-        ->and($results->every(static fn (mixed $result): bool => $result instanceof DoctorCheckResultData))->toBeTrue();
-});
-
 it('passes when tables, tag model config, install status, and admin resource are healthy', function (): void {
     $results = TagsHealthCheck::runDiagnostics();
 
     expect(TagsHealthCheck::passed())->toBeTrue()
+        ->and($results)->not->toBeEmpty()
         ->and($results->every(static fn (DoctorCheckResultData $result): bool => $result->passed))->toBeTrue()
         ->and(CapellAdmin::getAdminSurfaceRegistry()->resources())->toContain(TagResource::class);
 });

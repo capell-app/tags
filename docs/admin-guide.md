@@ -47,11 +47,11 @@ This guide is for editors and owners who keep content organised with tags. Tags 
 1. Go to **Tags**.
 2. Tick the boxes next to the duplicate tags you want to combine (for example "news" and "News").
 3. Choose **Merge tags** from the actions at the top of the list.
-4. In the dialog, pick the **Target tag**. This is the single tag everything will move into and the one you keep.
-5. Continue to **Review merge**. Check the sources, target, affected records, duplicate assignments and preserved slug aliases for each language.
-6. Choose **Apply merge**. The source tags are deleted and their assignments move to the target; shared assignments remain a single row. If the selection or underlying tags change, review again before applying.
+4. In the dialog, choose the **Tag to keep**.
+5. Continue to **Check the merge**. It lists the tags that go away, how many pages and articles change, and the old addresses that will lead to the tag you keep.
+6. Choose **Merge tags**. The other tags are deleted and everything that carried them carries the tag you kept. If somebody changes these tags while you look, you are asked to check again.
 
-Merging is permanent. The tags you merged go away and their content now carries the target tag instead. Tags must share the same **Type** and **Site** as the target to be merged together.
+Merging is permanent. The tags you merged go away and their content now carries the tag you kept instead. Only tags of the same **Type** and **Site** can be merged.
 
 ### How to remove a tag
 
@@ -84,10 +84,10 @@ Merging is permanent. The tags you merged go away and their content now carries 
 
 ## Troubleshooting
 
-| What you see                        | What it means                                                     | What to do                                                             |
-| ----------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Two very similar tags in the list   | They are likely duplicates (for example "news" and "News")        | Select both and use **Merge tags**, picking the **Target tag** to keep |
-| A tag has a low **Used by** count   | Few or no items use it                                            | Consider merging it into a broader tag, or removing it                 |
-| You cannot merge two tags           | They use a different **Type** or **Site** than the target tag     | Only merge tags that share the same **Type** and **Site**              |
-| A slug warning appears when saving  | Another tag already uses that **Slug** for the same type and site | Change the **Slug** to something unique                                |
-| Content is hard to find on the site | Tags are inconsistent or missing                                  | Agree a small tag set, apply it consistently, and merge the variants   |
+| What you see                        | What it means                                                     | What to do                                                           |
+| ----------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Two very similar tags in the list   | They are likely duplicates (for example "news" and "News")        | Select both and use **Merge tags**, and choose the **Tag to keep**   |
+| A tag has a low **Used by** count   | Few or no items use it                                            | Consider merging it into a broader tag, or removing it               |
+| You cannot merge two tags           | They use a different **Type** or **Site** than the tag you keep   | Only merge tags that share the same **Type** and **Site**            |
+| A slug warning appears when saving  | Another tag already uses that **Slug** for the same type and site | Change the **Slug** to something unique                              |
+| Content is hard to find on the site | Tags are inconsistent or missing                                  | Agree a small tag set, apply it consistently, and merge the variants |

@@ -14,7 +14,6 @@ use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use LaraZeus\SpatieTranslatable\Actions\LocaleSwitcher;
 use LaraZeus\SpatieTranslatable\Resources\Pages\EditRecord\Concerns\Translatable;
@@ -41,9 +40,9 @@ class EditTag extends EditRecord
 
         $recordTitle = $this->getRecordTitle();
 
-        return new HtmlString(__('capell-tags::generic.edit_tag_record', [
-            'name' => Str::limit($recordTitle instanceof Htmlable ? $recordTitle->toHtml() : $recordTitle, 40),
-        ]));
+        return (string) __('capell-tags::generic.edit_tag_record', [
+            'name' => Str::limit($recordTitle instanceof Htmlable ? strip_tags($recordTitle->toHtml()) : $recordTitle, 40),
+        ]);
     }
 
     #[Override]

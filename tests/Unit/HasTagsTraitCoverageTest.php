@@ -4,16 +4,9 @@ declare(strict_types=1);
 
 use Capell\Core\Models\Page;
 use Capell\Core\Models\Site;
-use Capell\Tags\Models\Concerns\HasTags;
 use Capell\Tags\Models\Tag;
 use Capell\Tags\Tests\Fixtures\Models\TaggableTestModel;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
-
-it('keeps the package taggable trait analysed in isolation', function (): void {
-    $taggable = new TaggableTestModel;
-
-    expect(class_uses_recursive($taggable))->toContain(HasTags::class);
-});
 
 it('syncs typed tags for every loaded page language in the owning site scope', function (): void {
     app()->setLocale('en');

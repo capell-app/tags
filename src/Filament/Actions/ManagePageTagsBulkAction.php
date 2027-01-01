@@ -162,9 +162,9 @@ final class ManagePageTagsBulkAction extends BulkAction
             return $name;
         }
 
-        $rawName = $tag->getAttribute('name');
-        $fallbackName = is_array($rawName) ? reset($rawName) : null;
+        // The tag may have no name in the language this person reads the admin in: show the one it has.
+        $otherName = $tag->getAttribute('name');
 
-        return is_scalar($fallbackName) ? (string) $fallbackName : '';
+        return is_string($otherName) ? $otherName : '';
     }
 }

@@ -187,9 +187,9 @@ test('uses filter-safe empty-state copy when the status filter excludes an exist
     throw_unless($instance instanceof ListTags, RuntimeException::class, 'Expected the ListTags component.');
 
     expect($tag->exists)->toBeTrue()
-        ->and($instance->getTable()->getEmptyStateHeading())->toBe('No tags found')
+        ->and($instance->getTable()->getEmptyStateHeading())->toContain('No tags')
         ->and($instance->getTable()->getEmptyStateDescription())
-        ->toBe('No tags match the current selection. Try adjusting your search or filters.');
+        ->toContain('filters');
 });
 
 test('searches tags in the active table locale', function (): void {

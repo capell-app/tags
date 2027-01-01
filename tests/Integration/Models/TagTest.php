@@ -8,8 +8,11 @@ use Capell\Core\Models\PageUrl;
 use Capell\Core\Models\Site;
 use Capell\Tags\Models\Tag;
 use Capell\Tags\Models\Taggable;
+use Capell\Tags\Tests\Fixtures\Models\BinnablePage;
 use Capell\Tags\Tests\Fixtures\Models\TaggablePage;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 it('belongs to a site', function (): void {
@@ -119,6 +122,37 @@ it('detaches taggable rows when deleting one tagged model', function (): void {
             ->count())->toBe(1);
 });
 
+it('keeps the tags of a record in the bin, and takes them off once it is deleted for good', function (): void {
+    Relation::morphMap(['tags-test-binnable-page' => BinnablePage::class], merge: true);
+
+    $tag = Tag::factory()->create();
+    [$binned, $neighbour] = Page::factory()->count(2)->create()->map(static fn (Page $page): BinnablePage => BinnablePage::query()->whereKey($page->getKey())->sole())->all();
+    $binned->tags()->attach($tag);
+    $neighbour->tags()->attach($tag);
+
+    $binned->delete();
+    $binned->restore();
+
+    expect($binned->fresh()?->tags->modelKeys())->toBe([$tag->getKey()]);
+
+    $binned->delete();
+    $binned->forceDelete();
+
+    expect(Taggable::query()->where('tag_id', $tag->getKey())->pluck('taggable_id')->all())->toBe([$neighbour->getKey()]);
+});
+
+it('puts tags given to a new record on it once it is stored', function (): void {
+    Relation::morphMap(['tags-test-binnable-page' => BinnablePage::class], merge: true);
+
+    $tag = Tag::factory()->create();
+    $attributes = Arr::except(Page::factory()->create()->getAttributes(), ['id', 'uuid']);
+
+    $record = new BinnablePage()->forceFill([...$attributes, 'uuid' => (string) Str::uuid(), 'tags' => [$tag]]);
+    $record->save();
+
+    expect($record->fresh()?->tags->modelKeys())->toBe([$tag->getKey()]);
+});
+
 it('persists missing locale translations when falling back to the default locale', function (): void {
     app()->setLocale('en');
 
@@ -198,6 +232,69 @@ it('allows matching slugs across different site scopes', function (): void {
     ]);
 
     expect($tag->site_id)->toBe($secondSite->getKey());
+});
+
+it('keeps the address an owner typed, and keeps it when the tag is renamed', function (): void {
+    Language::factory()->english()->create();
+    $tag = Tag::factory()->create([
+        'name' => ['en' => 'Search engine optimisation'],
+        'slug' => ['en' => 'seo'],
+    ]);
+
+    expect($tag->refresh()->getTranslation('slug', 'en', false))->toBe('seo');
+
+    $tag->setTranslation('name', 'en', 'Being found')->save();
+
+    expect($tag->refresh()->getTranslation('slug', 'en', false))->toBe('seo');
+});
+
+it('gives a copy of a tag an address of its own in every language', function (): void {
+    $tag = Tag::factory()->createOne([
+        'name' => ['en' => 'News', 'de' => 'Neuigkeiten'],
+        'slug' => ['en' => 'news', 'de' => 'neuigkeiten'],
+    ]);
+    $tag->setTranslation('name', 'en', 'News (copy)');
+
+    $copy = $tag->replicate();
+    $copy->save();
+
+    expect($copy->refresh()->getTranslations('slug'))->toBe(['en' => 'news-copy', 'de' => 'neuigkeiten-2'])
+        ->and($tag->refresh()->getTranslations('slug'))->toBe(['en' => 'news', 'de' => 'neuigkeiten']);
+});
+
+it('still makes an address for a tag that has none', function (): void {
+    Language::factory()->english()->create();
+    $tag = Tag::query()->create(['name' => ['en' => 'Product news'], 'type' => 'page']);
+
+    expect($tag->refresh()->getTranslation('slug', 'en', false))->toBe('product-news');
+});
+
+it('reuses a tag typed in another case instead of refusing the save', function (string $typed): void {
+    app()->setLocale('en');
+    Language::factory()->english()->create();
+    $site = Site::factory()->create();
+    $tag = Tag::factory()->site($site)->create([
+        'name' => ['en' => 'Garden news'],
+        'slug' => ['en' => 'garden-news'],
+        'type' => 'page',
+    ]);
+
+    $resolved = Tag::findOrCreateForSite([$typed], 'page', 'en', $site->id);
+
+    expect($resolved->pluck('id')->all())->toBe([$tag->id])
+        ->and(Tag::query()->count())->toBe(1);
+})->with(['GARDEN NEWS', 'garden News', ' Garden news ']);
+
+it('gives two different names that shorten to one address an address each', function (): void {
+    app()->setLocale('en');
+    Language::factory()->english()->create();
+    $site = Site::factory()->create();
+
+    Tag::findOrCreateForSite(['C++', 'C#'], 'page', 'en', $site->id);
+    $tags = Tag::query()->orderBy('id')->get();
+
+    expect($tags->map(static fn (Tag $tag): array => $tag->getTranslations('name'))->all())->toBe([['en' => 'C++'], ['en' => 'C#']])
+        ->and($tags->map(static fn (Tag $tag): array => $tag->getTranslations('slug'))->unique())->toHaveCount(2);
 });
 
 function taggablePageFixture(Page $page): TaggablePage

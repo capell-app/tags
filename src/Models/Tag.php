@@ -165,15 +165,17 @@ class Tag extends \Spatie\Tags\Tag implements Statusable
                 $tag = static::findFromString($name, $type, $defaultLocale);
             }
 
+            $tag ??= self::findIgnoringCase($name, $type, $locale, null);
+
             if (! $tag) {
                 $tag = static::query()->create([
                     'name' => [$locale => $name],
-                    'slug' => [$locale => str($name)->slug()],
+                    'slug' => [$locale => self::freeSlug($name, $type, $locale, null)],
                     'type' => $type,
                 ]);
             } elseif (! $tag->hasTranslation('name', $locale)) {
                 $tag->setTranslation('name', $locale, $name);
-                $tag->setTranslation('slug', $locale, str($name)->slug()->toString());
+                $tag->setTranslation('slug', $locale, self::freeSlug($name, $type, $locale, $tag->site_id));
                 $tag->save();
             }
         }
@@ -196,16 +198,19 @@ class Tag extends \Spatie\Tags\Tag implements Statusable
                     ?? self::findFromStringForSite($name, $type, $defaultLocale, null);
             }
 
+            $tag ??= self::findIgnoringCase($name, $type, $locale, $siteId)
+                ?? self::findIgnoringCase($name, $type, $locale, null);
+
             if (! $tag instanceof Tag) {
                 $tag = static::query()->create([
                     'name' => [$locale => $name],
-                    'slug' => [$locale => str($name)->slug()],
+                    'slug' => [$locale => self::freeSlug($name, $type, $locale, $siteId)],
                     'site_id' => $siteId,
                     'type' => $type,
                 ]);
             } elseif (! $tag->hasTranslation('name', $locale)) {
                 $tag->setTranslation('name', $locale, $name);
-                $tag->setTranslation('slug', $locale, str($name)->slug()->toString());
+                $tag->setTranslation('slug', $locale, self::freeSlug($name, $type, $locale, $tag->site_id));
                 $tag->save();
             }
         }
@@ -274,6 +279,7 @@ class Tag extends \Spatie\Tags\Tag implements Statusable
         if (! in_array($direction, ['asc', 'desc'], true)) {
             throw new InvalidArgumentException('Tag sort direction must be asc or desc.');
         }
+
         $locale ??= static::getLocale();
 
         $query->orderBy($this->determineOrderColumnName(), $direction);
@@ -328,10 +334,37 @@ class Tag extends \Spatie\Tags\Tag implements Statusable
         return $value;
     }
 
+    /**
+     * A copy is a tag of its own: it gets a free address in each of its languages, made from the names it has now, and leaves the older addresses to the first tag.
+     *
+     * @param  array<array-key, mixed>|null  $except
+     */
+    #[Override]
+    public function replicate(?array $except = null): static
+    {
+        $copy = parent::replicate([...($except ?? []), 'merged_slug_aliases']);
+
+        foreach ($copy->getTranslations('name') as $locale => $name) {
+            if (is_string($name)) {
+                $copy->setTranslation('slug', (string) $locale, self::freeSlug($name, $copy->type, (string) $locale, $copy->site_id));
+            }
+        }
+
+        return $copy;
+    }
+
+    #[Override]
     protected static function booted(): void
     {
         static::saving(function (self $tag): void {
             $tag->assertScopedSlugIsUnique();
+            $tag->keepOldAddresses();
+        });
+
+        static::saved(function (self $tag): void {
+            if ($tag->wasRecentlyCreated || $tag->wasChanged('slug')) {
+                $tag->takeAddressesFromOtherTags();
+            }
         });
     }
 
@@ -350,6 +383,18 @@ class Tag extends \Spatie\Tags\Tag implements Statusable
     protected function getTranslatedLocalesAttribute(): array
     {
         return array_keys($this->getTranslations('name'));
+    }
+
+    /**
+     * The tag library makes the slug from the name again on every save. A slug is the tag's public address, so the one
+     * an owner typed, and the one links already use when a tag is renamed, stays. Only a missing slug is made here.
+     */
+    #[Override]
+    protected function generateSlug(string $locale): string
+    {
+        $slug = $this->getTranslation('slug', $locale, false);
+
+        return is_string($slug) && trim($slug) !== '' ? trim($slug) : parent::generateSlug($locale);
     }
 
     /**
@@ -380,6 +425,90 @@ class Tag extends \Spatie\Tags\Tag implements Statusable
         return $tag instanceof self ? $tag : null;
     }
 
+    /**
+     * "NEWS" and "News" are one tag to the person typing them. They make the same slug, so without this the second
+     * spelling was refused with an error that no field on an article or page shows.
+     */
+    private static function findIgnoringCase(string $name, ?string $type, string $locale, ?int $siteId): ?self
+    {
+        $wanted = mb_strtolower(trim($name));
+
+        $tag = static::query()
+            ->where('type', $type)
+            ->where('site_id', $siteId)
+            ->where(function (Builder $query) use ($name, $locale): void {
+                $query->where('slug->' . $locale, str($name)->slug()->toString())
+                    ->orWhere(static fn (Builder $query): Builder => $query->containing(trim($name), $locale));
+            })
+            ->get()
+            ->first(static function (self $tag) use ($locale, $wanted): bool {
+                $otherName = $tag->getTranslation('name', $locale, false);
+
+                return is_string($otherName) && mb_strtolower(trim($otherName)) === $wanted;
+            });
+
+        return $tag instanceof self ? $tag : null;
+    }
+
+    /** "C++" and "C#" both shorten to "c": the second of two different names gets a number instead of a refusal. */
+    private static function freeSlug(string $name, ?string $type, string $locale, ?int $siteId): string
+    {
+        $base = str($name)->slug()->toString();
+        $slug = $base;
+        $number = 2;
+
+        while ($slug !== '' && static::query()->where('type', $type)->where('site_id', $siteId)->where('slug->' . $locale, $slug)->exists()) {
+            $slug = $base . '-' . $number;
+            $number++;
+        }
+
+        return $slug;
+    }
+
+    /** The address a tag had goes on leading to it, the same way as the address of a tag merged into it. */
+    private function keepOldAddresses(): void
+    {
+        if (! $this->exists || ! $this->isDirty('slug')) {
+            return;
+        }
+
+        $stored = $this->getRawOriginal('slug');
+        $before = is_string($stored) ? json_decode($stored, true) : null;
+        $current = $this->getTranslations('slug');
+        $aliases = (array) $this->merged_slug_aliases;
+
+        foreach (is_array($before) ? $before : [] as $locale => $slug) {
+            if (is_string($slug) && $slug !== '' && $slug !== ($current[$locale] ?? null)) {
+                $aliases[$locale] = [...($aliases[$locale] ?? []), $slug];
+            }
+        }
+
+        foreach ($aliases as $locale => $slugs) {
+            $aliases[$locale] = array_values(array_diff(array_unique($slugs), [$current[$locale] ?? null]));
+        }
+
+        $this->merged_slug_aliases = array_filter($aliases) ?: null;
+    }
+
+    /** An address that a tag takes is its own from then on, and stops leading to the tag that had it before. */
+    private function takeAddressesFromOtherTags(): void
+    {
+        foreach ($this->getTranslations('slug') as $locale => $slug) {
+            self::query()
+                ->where('type', $this->type)
+                ->where('site_id', $this->site_id)
+                ->whereKeyNot($this->getKey())
+                ->whereJsonContains('merged_slug_aliases->' . $locale, $slug)
+                ->get()
+                ->each(function (self $other) use ($locale, $slug): void {
+                    $aliases = (array) $other->merged_slug_aliases;
+                    $aliases[$locale] = array_values(array_diff($aliases[$locale] ?? [], [$slug]));
+                    $other->merged_slug_aliases = array_filter($aliases) ?: null;
+                    $other->save();
+                });
+        }
+    }
+
     private function assertScopedSlugIsUnique(): void
     {
         $slugTranslations = $this->getTranslations('slug');
@@ -396,8 +525,8 @@ class Tag extends \Spatie\Tags\Tag implements Statusable
                 ->where('type', $this->type)
                 ->where('site_id', $this->site_id)
                 ->when($this->exists && $this->getKey() !== null, fn (Builder $query): Builder => $query->whereKeyNot($this->getKey()))
-                ->get()
-                ->contains(static fn (self $tag): bool => $tag->getTranslation('slug', (string) $locale, false) === trim($slug));
+                ->where('slug->' . $locale, trim($slug))
+                ->exists();
 
             if ($duplicateExists) {
                 throw ValidationException::withMessages([

@@ -43,6 +43,7 @@ The HasTags concern and focused Actions give content packages a shared taxonomy 
 - Create/edit tag form (admin).
 - Tag relation manager showing tagged pages (admin).
 - Article or page form using TagsInput (admin).
+- Close-up of the tag list (admin).
 
 ## Install Impact
 

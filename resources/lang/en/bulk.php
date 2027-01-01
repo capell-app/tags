@@ -9,10 +9,10 @@ return [
             'heading' => 'Manage tags for selected pages',
             'form' => [
                 'tags_to_attach' => [
-                    'label' => 'Tags to attach',
+                    'label' => 'Add these tags',
                 ],
                 'tags_to_detach' => [
-                    'label' => 'Tags to detach',
+                    'label' => 'Remove these tags',
                     'validation' => [
                         'attached_and_detached' => 'The following tags cannot be attached and detached at the same time: :tags.',
                     ],

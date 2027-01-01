@@ -5,7 +5,7 @@
         "default": {
             "source": {
                 "ref": "HEAD",
-                "commit": "adac26b4ce1e9e1de545f68a1ff272ff73111696",
+                "commit": "5b4896aa7e50bc1325dd3d06a9d9a2ae7eb3e9b7",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "800d1045a4b566dc907494ec8f70d96d8af91f13bcc6f9e573fa20dfb393b4cc",
                     "Providers/ConsoleServiceProvider.php": "ebef6882bfe85fa1bfc86e33697b99f83c4fc5f709d1cef6a6a5ba69c2a7c0ae",
@@ -54,6 +54,13 @@
                             []
                         ]
                     ],
+                    "eloquent.saved: Capell\\Tags\\Models\\Tag": [
+                        [
+                            "<package>/src/Models/Tag.php",
+                            "Capell\\Tags\\Models\\Tag(self $tag):void source=f47d736ecaef55ab98dc6d5924c128cc",
+                            []
+                        ]
+                    ],
                     "eloquent.saving: Capell\\Tags\\Models\\Tag": [
                         [
                             "<vendor>/spatie/laravel-tags/src/HasSlug.php",
@@ -62,7 +69,7 @@
                         ],
                         [
                             "<package>/src/Models/Tag.php",
-                            "Capell\\Tags\\Models\\Tag(self $tag):void source=7aa24fc5b9a6a4aff37501659f73aaf1",
+                            "Capell\\Tags\\Models\\Tag(self $tag):void source=3a70d7d9b16b7386fef876e5ad2ee581",
                             []
                         ]
                     ]
@@ -208,7 +215,7 @@
         "custom-model": {
             "source": {
                 "ref": "HEAD",
-                "commit": "adac26b4ce1e9e1de545f68a1ff272ff73111696",
+                "commit": "5b4896aa7e50bc1325dd3d06a9d9a2ae7eb3e9b7",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "800d1045a4b566dc907494ec8f70d96d8af91f13bcc6f9e573fa20dfb393b4cc",
                     "Providers/ConsoleServiceProvider.php": "ebef6882bfe85fa1bfc86e33697b99f83c4fc5f709d1cef6a6a5ba69c2a7c0ae",
@@ -256,6 +263,13 @@
                             []
                         ]
                     ],
+                    "eloquent.saved: Capell\\Tags\\Models\\Tag": [
+                        [
+                            "<package>/src/Models/Tag.php",
+                            "Capell\\Tags\\Models\\Tag(self $tag):void source=f47d736ecaef55ab98dc6d5924c128cc",
+                            []
+                        ]
+                    ],
                     "eloquent.saving: Capell\\Tags\\Models\\Tag": [
                         [
                             "<vendor>/spatie/laravel-tags/src/HasSlug.php",
@@ -264,7 +278,7 @@
                         ],
                         [
                             "<package>/src/Models/Tag.php",
-                            "Capell\\Tags\\Models\\Tag(self $tag):void source=7aa24fc5b9a6a4aff37501659f73aaf1",
+                            "Capell\\Tags\\Models\\Tag(self $tag):void source=3a70d7d9b16b7386fef876e5ad2ee581",
                             []
                         ]
                     ]
@@ -410,7 +424,7 @@
         "invalid-model": {
             "source": {
                 "ref": "HEAD",
-                "commit": "adac26b4ce1e9e1de545f68a1ff272ff73111696",
+                "commit": "5b4896aa7e50bc1325dd3d06a9d9a2ae7eb3e9b7",
                 "providers": {
                     "Providers/AdminServiceProvider.php": "800d1045a4b566dc907494ec8f70d96d8af91f13bcc6f9e573fa20dfb393b4cc",
                     "Providers/ConsoleServiceProvider.php": "ebef6882bfe85fa1bfc86e33697b99f83c4fc5f709d1cef6a6a5ba69c2a7c0ae",
@@ -459,6 +473,13 @@
                             []
                         ]
                     ],
+                    "eloquent.saved: Capell\\Tags\\Models\\Tag": [
+                        [
+                            "<package>/src/Models/Tag.php",
+                            "Capell\\Tags\\Models\\Tag(self $tag):void source=f47d736ecaef55ab98dc6d5924c128cc",
+                            []
+                        ]
+                    ],
                     "eloquent.saving: Capell\\Tags\\Models\\Tag": [
                         [
                             "<vendor>/spatie/laravel-tags/src/HasSlug.php",
@@ -467,7 +488,7 @@
                         ],
                         [
                             "<package>/src/Models/Tag.php",
-                            "Capell\\Tags\\Models\\Tag(self $tag):void source=7aa24fc5b9a6a4aff37501659f73aaf1",
+                            "Capell\\Tags\\Models\\Tag(self $tag):void source=3a70d7d9b16b7386fef876e5ad2ee581",
                             []
                         ]
                     ]

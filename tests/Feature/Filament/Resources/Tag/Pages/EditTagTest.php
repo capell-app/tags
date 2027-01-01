@@ -108,3 +108,12 @@ it('can delete', function (): void {
         'id' => $tag->id,
     ]);
 });
+
+it('shows the name of a tag as typed in the heading', function (): void {
+    $tag = Tag::factory()->create(['name' => 'Fish <b>& chips</b>']);
+
+    livewire(EditTag::class, ['record' => $tag->getRouteKey()])
+        ->assertSuccessful()
+        ->assertSee('Fish <b>& chips</b>')
+        ->assertDontSeeHtml('<b>& chips</b>');
+});

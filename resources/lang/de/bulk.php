@@ -9,10 +9,10 @@ return [
             'heading' => 'Tags für ausgewählte Seiten verwalten',
             'form' => [
                 'tags_to_attach' => [
-                    'label' => 'Zuzuweisende Tags',
+                    'label' => 'Diese Tags hinzufügen',
                 ],
                 'tags_to_detach' => [
-                    'label' => 'Zu entfernende Tags',
+                    'label' => 'Diese Tags entfernen',
                     'validation' => [
                         'attached_and_detached' => 'Die folgenden Tags können nicht gleichzeitig zugewiesen und entfernt werden: :tags.',
                     ],

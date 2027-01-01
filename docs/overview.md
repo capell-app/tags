@@ -36,7 +36,7 @@ Go to **Tags** in the admin to manage the taxonomy. When Blog is installed, Tags
 ## Good to know
 
 - Tags have a type and scope. A site-scoped tag is available only for that site, while a global tag can be reused; non-global admins see global tags plus tags for their assigned sites.
-- Site scope is also an access boundary for site-specific tags. A scoped admin with the relevant Tag permission cannot manage another site's tags, but can manage global tags; reserve global tags and broad Tag permissions for editors who should affect every site that reuses them.
+- Site scope is also an access boundary for site-specific tags. An admin limited to some sites cannot change another site's tags. They see global tags and can use them, but only an admin for all sites can create, change or delete one.
 - Names and slugs are translated. A slug must be unique for its locale, tag type, and site scope.
 - **Manage tags** can attach and remove names in one bulk operation, but the same tag cannot appear in both lists. A new site-scoped Page tag is created or reused, then missing translations are added for the selected Page's languages; Capell does not create a duplicate tag per language.
 - An inactive tag remains attached to its records and visible in the admin. Active-only consumers in this package, including slug resolution, exclude it.

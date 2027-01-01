@@ -17,6 +17,24 @@ trait HasTags
 {
     use \Spatie\Tags\HasTags;
 
+    /** In place of the library's own: that one takes the tags off a record in the bin too, which can come back. */
+    public static function bootHasTags(): void
+    {
+        static::registerModelEvent('created', static function (self $record): void {
+            if ($record->queuedTags !== []) {
+                $record->attachTags($record->queuedTags);
+                $record->queuedTags = [];
+            }
+        });
+
+        // By name, since Rector takes the callback out of static::deleted() in this trait.
+        static::registerModelEvent('deleted', static function (self $record): void {
+            if (! $record->exists) {
+                $record->detachTags($record->tags()->get());
+            }
+        });
+    }
+
     /**
      * @param  array<int|string, string|Tag>|ArrayAccess<int|string, string|Tag>  $tags
      */

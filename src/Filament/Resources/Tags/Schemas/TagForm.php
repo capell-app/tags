@@ -11,6 +11,7 @@ use Capell\Admin\Filament\Components\Forms\SiteSelect;
 use Capell\Admin\Filament\Components\Forms\StatusToggle;
 use Capell\Admin\Filament\Contracts\FormConfigurator;
 use Capell\Admin\Filament\Livewire\PublishStatusPanel;
+use Capell\Admin\Support\SiteScope;
 use Capell\Core\Support\Slug\SlugGenerator;
 use Capell\Tags\Enums\TagTypeEnum;
 use Capell\Tags\Models\Tag;
@@ -22,6 +23,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
@@ -62,17 +64,14 @@ class TagForm implements FormConfigurator
 
         $query = Tag::query()
             ->where('type', is_string($typeValue) ? $typeValue : null)
-            ->where('site_id', is_numeric($siteId) ? (int) $siteId : null);
+            ->where('site_id', is_numeric($siteId) ? (int) $siteId : null)
+            ->where('slug->' . $locale, $slug);
 
         if ($record instanceof Tag && $record->getKey() !== null) {
             $query->whereKeyNot($record->getKey());
         }
 
-        $duplicateExists = $query
-            ->get()
-            ->contains(static fn (Tag $tag): bool => $tag->getTranslation('slug', $locale, false) === $slug);
-
-        if ($duplicateExists) {
+        if ($query->exists()) {
             throw ValidationException::withMessages([
                 'slug' => __('capell-tags::form.slug_unique'),
             ]);
@@ -104,7 +103,10 @@ class TagForm implements FormConfigurator
     {
         $isEdit = $configurator->getOperation() === 'edit';
 
-        $moreFields = [SiteSelect::make('site_id')];
+        // A tag without a site is shared by every site, and only somebody who looks after all sites may change one.
+        $actor = auth()->user();
+        $mustChooseSite = $actor instanceof Authenticatable && ! SiteScope::isGlobalActor($actor);
+        $moreFields = [SiteSelect::make('site_id')->required($mustChooseSite)];
 
         if (! $isEdit) {
             $moreFields[] = StatusToggle::make('status');
@@ -134,9 +136,9 @@ class TagForm implements FormConfigurator
                 ->helperText(__('capell-admin::generic.featured_hint')),
 
             // Site and Active are rarely changed, so they wait behind More. The section draws
-            // no card of its own because it already sits inside the form's card.
+            // no card of its own because it already sits inside the form's card. It is open for whoever must choose a site.
             Section::make(__('capell-tags::form.more'))
-                ->collapsed()
+                ->collapsed(! $mustChooseSite)
                 ->contained(false)
                 ->columnSpanFull()
                 ->columns()

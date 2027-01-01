@@ -83,6 +83,7 @@ it('declares the shipped tags package manifest surfaces', function (): void {
                 '2026_06_04_000001_add_type_site_id_index_to_tags_table',
                 '2026_07_10_000001_add_merged_slug_aliases_to_tags_table',
                 '2026_08_15_000001_add_status_to_tags_table',
+                '2026_12_30_000010_index_the_columns_tags_looks_up',
             ],
         ])
         ->and(collect($contributions))->toContain([
